@@ -59,6 +59,14 @@ export default defineConfig({
 						}
 					},
 					{
+						urlPattern: /^\/api\/paperless\//i,
+						handler: 'CacheFirst',
+						options: {
+							cacheName: 'paperless',
+							expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30 }
+						}
+					},
+					{
 						urlPattern: /^\/api\/attachments\//i,
 						handler: 'CacheFirst',
 						options: {

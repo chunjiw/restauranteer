@@ -22,7 +22,7 @@ import { log } from '$lib/server/log';
 import { getAllListSummaries } from '$lib/server/vault/moc';
 import { extractRestaurantNotes, removeRestaurantNotesSection } from '$lib/server/vault/notes';
 import type { ListMembership } from '$lib/server/vault/types';
-import { immichAssetId, isVisitPhoto, photoUrl } from '$lib/photoRef';
+import { immichAssetId, isVisitPhoto, paperlessDocId, photoUrl } from '$lib/photoRef';
 import {
 	attributeAppliesTo,
 	cleanAnswers,
@@ -41,6 +41,10 @@ function preprocessMarkdown(body: string): string {
 			.replace(/!\[([^\]]*)\]\((immich:[^)\s]+)\)/g, (whole, alt, p: string) =>
 				immichAssetId(p) ? `![${alt}](${photoUrl(p)})` : whole
 			)
+			.replace(/!\[([^\]]*)\]\((paperless:[^)\s]+)\)/g, (whole, alt, p: string) => {
+				const id = paperlessDocId(p);
+				return id ? `![${alt}](/api/paperless/${id})` : whole;
+			})
 	);
 }
 
