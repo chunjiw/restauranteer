@@ -11,6 +11,17 @@ describe('noteSegments', () => {
 		]);
 	});
 
+	it('shows a linked image as its alt text', () => {
+		expect(
+			noteSegments(
+				'Total $45.20\n\n[![Receipt](paperless:1994)](https://paperless.example/api/documents/1994/preview/)'
+			)
+		).toEqual([
+			{ text: 'Total $45.20 ' },
+			{ text: 'Receipt', href: 'https://paperless.example/api/documents/1994/preview/' }
+		]);
+	});
+
 	it('links bare URLs', () => {
 		expect(noteSegments('see https://a.example/x')).toEqual([
 			{ text: 'see ' },

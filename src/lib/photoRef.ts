@@ -19,6 +19,15 @@ export function immichAssetId(ref: string): string | null {
 	return ref.match(IMMICH_RE)?.[1]?.toLowerCase() ?? null;
 }
 
+/**
+ * The document id of a `paperless:<id>` ref, or null for anything else. Not a
+ * visit photo: a note shows the document's first page through
+ * `/api/paperless/<id>`, usually as a link to the document itself.
+ */
+export function paperlessDocId(ref: string): string | null {
+	return ref.match(/^paperless:(\d{1,10})$/)?.[1] ?? null;
+}
+
 export function isVisitPhoto(ref: string): boolean {
 	return ref.startsWith(ATTACHMENTS) || immichAssetId(ref) !== null;
 }

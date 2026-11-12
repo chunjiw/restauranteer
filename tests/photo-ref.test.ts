@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { immichAssetId, isVisitPhoto, photoThumbUrl, photoUrl } from '../src/lib/photoRef';
+import { immichAssetId, isVisitPhoto, paperlessDocId, photoThumbUrl, photoUrl } from '../src/lib/photoRef';
 import { coerceDishMeta, parseVisitFields, parseVisits, visitBlock } from '../src/lib/server/vault/visit';
 
 const ID = '4d6f3c1e-8a2b-4c1d-9e0f-123456789abc';
@@ -45,5 +45,23 @@ describe('visits with immich photos', () => {
 	it('keeps an immich dish photo on edit', () => {
 		const [dish] = coerceDishMeta([{ name: 'Dumplings', keepPhoto: `immich:${ID}` }]);
 		expect(dish.keepPhoto).toBe(`immich:${ID}`);
+	});
+});
+
+describe('paperless refs', () => {
+	const NOTE = 'Total $45.20\n\n[![Receipt](paperless:1994)](https://paperless.example.com/api/documents/1994/preview/)';
+
+	it('recognises paperless refs by their numeric id only', () => {
+		expect(paperlessDocId('paperless:1994')).toBe('1994');
+		expect(paperlessDocId('paperless:../1')).toBeNull();
+		expect(paperlessDocId('paperless:19x')).toBeNull();
+		expect(isVisitPhoto('paperless:1994')).toBe(false);
+	});
+
+	it('keeps a linked receipt in the notes, out of the photos', () => {
+		const block = visitBlock({ date: '2026-10-18', meal: 'Dinner', notes: NOTE, imagePaths: [`immich:${ID}`] });
+		const [visit] = parseVisits(`## Visits\n\n${block}\n`);
+		expect(visit.photoPaths).toEqual([`immich:${ID}`]);
+		expect(parseVisitFields(visit).notes).toBe(NOTE);
 	});
 });

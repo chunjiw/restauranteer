@@ -167,6 +167,10 @@ button {
 	margin-top: 0.5rem;
 	max-width: 100%;
 }
+/* A Paperless document's first page, linked to the document: a thumbnail. */
+.md-body img[src^='/api/paperless/'] {
+	max-height: 16rem;
+}
 /* Collapsed per-dish photos render as small thumbnails (they also appear in
    "Your photos"). Dish photos are images inside list items; visit-level photos
    are top-level and stay full-size. */
