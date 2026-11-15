@@ -167,7 +167,7 @@ button {
 	margin-top: 0.5rem;
 	max-width: 100%;
 }
-/* A Paperless document's first page, linked to the document: a thumbnail. */
+/* A Paperless document's first page, linked to its PDF: a thumbnail. */
 .md-body img[src^='/api/paperless/'] {
 	max-height: 16rem;
 }

@@ -22,10 +22,26 @@ export function immichAssetId(ref: string): string | null {
 /**
  * The document id of a `paperless:<id>` ref, or null for anything else. Not a
  * visit photo: a note shows the document's first page through
- * `/api/paperless/<id>`, usually as a link to the document itself.
+ * `/api/paperless/<id>`, linked to its PDF at `/api/paperless/<id>/pdf`.
  */
 export function paperlessDocId(ref: string): string | null {
 	return ref.match(/^paperless:(\d{1,10})$/)?.[1] ?? null;
+}
+
+const PAPERLESS_IMAGE = /!\[[^\]]*\]\(paperless:(\d{1,10})\)/.source;
+const PAPERLESS_REF = new RegExp(`\\[(${PAPERLESS_IMAGE})\\]\\([^)\\s]*\\)|(${PAPERLESS_IMAGE})`, 'g');
+
+/**
+ * Note Markdown with every `![…](paperless:<id>)` image linked to the
+ * document's PDF. A link already around one is replaced: it would point at
+ * Paperless itself, which wants a login the proxy doesn't.
+ */
+export function linkPaperlessRefs(markdown: string): string {
+	return markdown.replace(
+		PAPERLESS_REF,
+		(_, wrapped, wrappedId, bare, bareId) =>
+			`[${wrapped ?? bare}](/api/paperless/${wrappedId ?? bareId}/pdf)`
+	);
 }
 
 export function isVisitPhoto(ref: string): boolean {

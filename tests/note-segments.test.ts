@@ -11,15 +11,15 @@ describe('noteSegments', () => {
 		]);
 	});
 
-	it('shows a linked image as its alt text', () => {
-		expect(
-			noteSegments(
-				'Total $45.20\n\n[![Receipt](paperless:1994)](https://paperless.example/api/documents/1994/preview/)'
-			)
-		).toEqual([
+	it('shows a paperless image as its alt text, linked to the PDF', () => {
+		const pdf = { text: 'Receipt', href: '/api/paperless/1994/pdf' };
+		expect(noteSegments('Total $45.20\n\n![Receipt](paperless:1994)')).toEqual([
 			{ text: 'Total $45.20 ' },
-			{ text: 'Receipt', href: 'https://paperless.example/api/documents/1994/preview/' }
+			pdf
 		]);
+		expect(
+			noteSegments('[![Receipt](paperless:1994)](https://paperless.example/api/documents/1994/preview/)')
+		).toEqual([pdf]);
 	});
 
 	it('links bare URLs', () => {
