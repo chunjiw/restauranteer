@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { immichAssetId, isVisitPhoto, paperlessDocId, photoThumbUrl, photoUrl } from '../src/lib/photoRef';
+import {
+	immichAssetId,
+	isVisitPhoto,
+	linkPaperlessRefs,
+	paperlessDocId,
+	photoThumbUrl,
+	photoUrl
+} from '../src/lib/photoRef';
 import { coerceDishMeta, parseVisitFields, parseVisits, visitBlock } from '../src/lib/server/vault/visit';
 
 const ID = '4d6f3c1e-8a2b-4c1d-9e0f-123456789abc';
@@ -49,13 +56,23 @@ describe('visits with immich photos', () => {
 });
 
 describe('paperless refs', () => {
-	const NOTE = 'Total $45.20\n\n[![Receipt](paperless:1994)](https://paperless.example.com/api/documents/1994/preview/)';
+	const NOTE = 'Total $45.20\n\n[![Receipt](paperless:1994)](/api/paperless/1994/pdf)';
 
 	it('recognises paperless refs by their numeric id only', () => {
 		expect(paperlessDocId('paperless:1994')).toBe('1994');
 		expect(paperlessDocId('paperless:../1')).toBeNull();
 		expect(paperlessDocId('paperless:19x')).toBeNull();
 		expect(isVisitPhoto('paperless:1994')).toBe(false);
+	});
+
+	it('links a paperless image to its PDF, over any link it already has', () => {
+		const linked = '[![Receipt](paperless:1994)](/api/paperless/1994/pdf)';
+		expect(linkPaperlessRefs('a ![Receipt](paperless:1994) b')).toBe(`a ${linked} b`);
+		expect(
+			linkPaperlessRefs('[![Receipt](paperless:1994)](https://paperless.example.com/documents/1994/details)')
+		).toBe(linked);
+		expect(linkPaperlessRefs(linked)).toBe(linked);
+		expect(linkPaperlessRefs('![x](paperless:../1)')).toBe('![x](paperless:../1)');
 	});
 
 	it('keeps a linked receipt in the notes, out of the photos', () => {

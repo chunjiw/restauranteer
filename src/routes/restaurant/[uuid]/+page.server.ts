@@ -22,7 +22,7 @@ import { log } from '$lib/server/log';
 import { getAllListSummaries } from '$lib/server/vault/moc';
 import { extractRestaurantNotes, removeRestaurantNotesSection } from '$lib/server/vault/notes';
 import type { ListMembership } from '$lib/server/vault/types';
-import { immichAssetId, isVisitPhoto, paperlessDocId, photoUrl } from '$lib/photoRef';
+import { immichAssetId, isVisitPhoto, linkPaperlessRefs, paperlessDocId, photoUrl } from '$lib/photoRef';
 import {
 	attributeAppliesTo,
 	cleanAnswers,
@@ -33,7 +33,7 @@ marked.setOptions({ breaks: false, gfm: true });
 
 function preprocessMarkdown(body: string): string {
 	return italicWikilinks(
-		body
+		linkPaperlessRefs(body)
 			.replace(/!\[([^\]]*)\]\((_attachments\/[^)]+)\)/g, (_, alt, p: string) => {
 				const rel = p.slice('_attachments/'.length);
 				return `![${alt}](/api/attachments/${rel})`;

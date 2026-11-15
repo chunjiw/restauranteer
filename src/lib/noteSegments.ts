@@ -1,4 +1,5 @@
 import { marked, type Token, type Tokens } from 'marked';
+import { linkPaperlessRefs } from './photoRef';
 import { italicWikilinks } from './wikilink';
 
 /** A run of visit-note text, styled as its Markdown had it. */
@@ -12,7 +13,7 @@ export type NoteSegment = {
 
 type Style = Omit<NoteSegment, 'text'>;
 
-const SAFE_HREF = /^(https?:|mailto:)/i;
+const SAFE_HREF = /^(https?:|mailto:|\/api\/paperless\/\d+\/pdf$)/i;
 
 /**
  * A visit note's Markdown as styled runs for the Visits feed preview: links,
@@ -23,7 +24,7 @@ const SAFE_HREF = /^(https?:|mailto:)/i;
 export function noteSegments(markdown: string | null): NoteSegment[] | null {
 	if (!markdown) return null;
 	const out: NoteSegment[] = [];
-	walk(marked.lexer(italicWikilinks(markdown)), {}, out, true);
+	walk(marked.lexer(italicWikilinks(linkPaperlessRefs(markdown))), {}, out, true);
 	if (out.length > 0) {
 		out[0].text = out[0].text.trimStart();
 		out[out.length - 1].text = out[out.length - 1].text.trimEnd();
