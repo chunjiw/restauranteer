@@ -51,7 +51,7 @@ export default defineConfig({
 						}
 					},
 					{
-						urlPattern: /^\/api\/immich\//i,
+						urlPattern: /\/api\/immich\//i,
 						handler: 'CacheFirst',
 						options: {
 							cacheName: 'immich',
@@ -59,7 +59,7 @@ export default defineConfig({
 						}
 					},
 					{
-						urlPattern: /^\/api\/paperless\//i,
+						urlPattern: /\/api\/paperless\//i,
 						handler: 'CacheFirst',
 						options: {
 							cacheName: 'paperless',
