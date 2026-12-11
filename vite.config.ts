@@ -42,8 +42,8 @@ export default defineConfig({
 						}
 					},
 					{
-						// Photos use a query-string URL (/api/photos?name=...), not a path segment.
-						urlPattern: /^\/api\/photos(\?|$)/i,
+						// Workbox tests the full URL (https://host/api/…), so no `^`.
+						urlPattern: /\/api\/photos\?/i,
 						handler: 'CacheFirst',
 						options: {
 							cacheName: 'photos',
@@ -51,7 +51,7 @@ export default defineConfig({
 						}
 					},
 					{
-						urlPattern: /^\/api\/attachments\//i,
+						urlPattern: /\/api\/attachments\//i,
 						handler: 'CacheFirst',
 						options: {
 							cacheName: 'attachments',
