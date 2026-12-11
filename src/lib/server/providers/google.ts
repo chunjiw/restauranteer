@@ -1,9 +1,10 @@
 import { env } from '$env/dynamic/private';
 import { log } from '../log';
-import { CACHE_FOREVER, fetchCached } from './cache';
+import { CACHE_FOREVER, fetchCached, getCached } from './cache';
 
 const BASE = 'https://places.googleapis.com/v1';
 // Cache Google Place Details forever — user explicitly refreshes via the UI.
+// The photo names inside expire; fetchPhoto renews them.
 const DETAILS_TTL_SECONDS = CACHE_FOREVER;
 
 export function hasGoogleKey(): boolean {
@@ -364,13 +365,58 @@ export async function placeDetails(
 	);
 }
 
+// Google photo names expire, and the cached details hand out the same ones
+// forever. When one stops working, the place is re-fetched and each old name
+// maps to the photo now in its position, so URLs already on a page keep working.
+const RENEW_COOLDOWN_MS = 10 * 60 * 1000;
+const renamedPhotos = new Map<string, string>();
+const renewals = new Map<string, { at: number; done: Promise<void> }>();
+
+/** Follows renames, so a name from an old page reaches today's photo. */
+function currentPhotoName(name: string): string {
+	let current = name;
+	for (let hops = 0; hops < 10 && renamedPhotos.has(current); hops++) {
+		current = renamedPhotos.get(current)!;
+	}
+	return current;
+}
+
+/** One re-fetch per place however many of its photos fail at once. */
+function renewPhotoNames(placeId: string): Promise<void> {
+	const last = renewals.get(placeId);
+	if (last && Date.now() - last.at < RENEW_COOLDOWN_MS) return last.done;
+	const stale = getCached<PlaceDetails>('google.place', placeId)?.photos ?? [];
+	const done = placeDetails(placeId, { forceRefresh: true }).then((fresh) => {
+		stale.forEach((photo, i) => {
+			const next = fresh.photos[i];
+			if (next && next.name !== photo.name) renamedPhotos.set(photo.name, next.name);
+		});
+	});
+	renewals.set(placeId, { at: Date.now(), done });
+	return done;
+}
+
+async function requestPhoto(name: string, width: number): Promise<Response> {
+	const safeWidth = Math.max(64, Math.min(width, 4800));
+	const url = `${BASE}/${name}/media?maxWidthPx=${safeWidth}&key=${apiKey()}`;
+	const res = await fetch(url, { redirect: 'follow' });
+	if (!res.ok) await res.body?.cancel();
+	return res;
+}
+
+/** `name` is `places/<placeId>/photos/<ref>`. */
 export async function fetchPhoto(
 	name: string,
 	width: number
 ): Promise<{ body: ReadableStream<Uint8Array> | null; contentType: string }> {
-	const safeWidth = Math.max(64, Math.min(width, 4800));
-	const url = `${BASE}/${name}/media?maxWidthPx=${safeWidth}&key=${apiKey()}`;
-	const res = await fetch(url, { redirect: 'follow' });
+	const tried = currentPhotoName(name);
+	let res = await requestPhoto(tried, width);
+	// Google doesn't document the status of an expired name; any 4xx but a rate limit.
+	if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+		await renewPhotoNames(name.split('/')[1]);
+		const renewed = currentPhotoName(name);
+		if (renewed !== tried) res = await requestPhoto(renewed, width);
+	}
 	if (!res.ok) {
 		throw new Error(`Photo fetch failed: ${res.status}`);
 	}
